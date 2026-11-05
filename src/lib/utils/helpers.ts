@@ -262,6 +262,10 @@ export function sortBy<T>(array: T[], key: keyof T, direction: 'asc' | 'desc' = 
  * Chunk array into smaller arrays
  */
 export function chunk<T>(array: T[], size: number): T[][] {
+  if (!Number.isInteger(size) || size < 1) {
+    // A non-positive size would never advance the loop index below
+    throw new RangeError('chunk size must be a positive integer')
+  }
   const chunks: T[][] = []
   for (let i = 0; i < array.length; i += size) {
     chunks.push(array.slice(i, i + size))
@@ -294,9 +298,17 @@ export function getRandomColor(
  * Convert hex color to RGBA
  */
 export function hexToRgba(hex: string, alpha: number = 1): string {
-  const r = parseInt(hex.slice(1, 3), 16)
-  const g = parseInt(hex.slice(3, 5), 16)
-  const b = parseInt(hex.slice(5, 7), 16)
+  let digits = hex.replace(/^#/, '')
+  if (digits.length === 3) {
+    // Expand shorthand like #0f8 to #00ff88
+    digits = digits
+      .split('')
+      .map((c) => c + c)
+      .join('')
+  }
+  const r = parseInt(digits.slice(0, 2), 16)
+  const g = parseInt(digits.slice(2, 4), 16)
+  const b = parseInt(digits.slice(4, 6), 16)
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
