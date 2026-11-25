@@ -30,10 +30,10 @@ const WORKDAYS_IN_YEAR = 260
 /** Public transit distance factor ratio relative to weekly commuting distance */
 const PUBLIC_TRANSIT_DISTANCE_RATIO = 0.3
 
-/** Ratio of flights categorized as short-haul (flights < 1500km) */
-const SHORT_FLIGHT_RATIO = 0.7
-
-/** Ratio of flights categorized as long-haul (flights >= 1500km) */
+/**
+ * Ratio of flights categorized as long-haul (flights >= 1500km).
+ * The remaining ~70% are treated as short-haul (flights < 1500km).
+ */
 const LONG_FLIGHT_RATIO = 0.3
 
 /** Baseline electricity usage in kWh per square meter per year */
@@ -105,8 +105,10 @@ export function calculateTransportEmissions(data: OnboardingData['transport']): 
   const shortFlightFactor = getEmissionFactor('transport', 'flight_short', 'global')
   const longFlightFactor = getEmissionFactor('transport', 'flight_long', 'global')
   if (shortFlightFactor && longFlightFactor) {
-    const shortFlights = Math.floor(data.flightsPerYear * SHORT_FLIGHT_RATIO)
+    // Derive short-haul as the remainder so the split always sums to flightsPerYear;
+    // flooring 90 * 0.7 (= 62.999...) separately used to drop a flight.
     const longFlights = Math.ceil(data.flightsPerYear * LONG_FLIGHT_RATIO)
+    const shortFlights = Math.max(0, data.flightsPerYear - longFlights)
     flightEmissions =
       shortFlights * shortFlightFactor.factor + longFlights * longFlightFactor.factor
   }

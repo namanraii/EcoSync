@@ -85,6 +85,20 @@ describe('Carbon Calculator', () => {
       expect(result.annualKgCO2).toBeGreaterThanOrEqual(0)
     })
 
+    it('should count every flight when splitting short- and long-haul', () => {
+      // 90 * 0.7 is 62.999... in floating point; flights must not be dropped
+      const data = {
+        ...mockTransportData,
+        primaryVehicle: 'bicycle' as const,
+        publicTransitFrequency: 'never' as const,
+        flightsPerYear: 90,
+      }
+      const result = calculateTransportEmissions(data)
+      const air = result.breakdown.find((item) => item.label === 'Air Travel')
+      // 27 long-haul (ceil of 27) + 63 short-haul
+      expect(air?.value).toBeCloseTo(27 * 1020 + 63 * 255)
+    })
+
     it('should throw error for unknown vehicle', () => {
       const data = {
         ...mockTransportData,
