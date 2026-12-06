@@ -44,30 +44,36 @@ export function formatDate(date: string | Date): string {
 }
 
 /**
- * Format a date to relative time (e.g., "2 days ago")
+ * Format a date to relative time (e.g., "2 days ago", "1 week ago", "in 3 days")
  */
 export function formatRelativeTime(date: string | Date): string {
   const d = typeof date === 'string' ? new Date(date) : date
   const now = new Date()
   const diffMs = now.getTime() - d.getTime()
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+  const isFuture = diffMs < 0
+  const diffDays = Math.floor(Math.abs(diffMs) / (1000 * 60 * 60 * 24))
 
   if (diffDays === 0) {
     return 'Today'
   }
   if (diffDays === 1) {
-    return 'Yesterday'
+    return isFuture ? 'Tomorrow' : 'Yesterday'
   }
+
+  const plural = (count: number, unit: string): string =>
+    `${count} ${unit}${count === 1 ? '' : 's'}`
+
+  let span: string
   if (diffDays < 7) {
-    return `${diffDays} days ago`
+    span = plural(diffDays, 'day')
+  } else if (diffDays < 30) {
+    span = plural(Math.floor(diffDays / 7), 'week')
+  } else if (diffDays < 365) {
+    span = plural(Math.floor(diffDays / 30), 'month')
+  } else {
+    span = plural(Math.floor(diffDays / 365), 'year')
   }
-  if (diffDays < 30) {
-    return `${Math.floor(diffDays / 7)} weeks ago`
-  }
-  if (diffDays < 365) {
-    return `${Math.floor(diffDays / 30)} months ago`
-  }
-  return `${Math.floor(diffDays / 365)} years ago`
+  return isFuture ? `in ${span}` : `${span} ago`
 }
 
 /**

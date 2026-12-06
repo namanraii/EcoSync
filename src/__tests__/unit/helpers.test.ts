@@ -3,12 +3,13 @@
  * Tests for pure formatting and collection utilities
  */
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   chunk,
   clamp,
   calculatePercentageChange,
   formatNumber,
+  formatRelativeTime,
   formatPercentage,
   getInitials,
   groupBy,
@@ -52,6 +53,51 @@ describe('Helpers', () => {
 
     it('accepts hex without a leading #', () => {
       expect(hexToRgba('3b82f6')).toBe('rgba(59, 130, 246, 1)')
+    })
+  })
+
+  describe('formatRelativeTime', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    const now = new Date('2026-06-15T12:00:00Z')
+
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(now)
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    const ago = (days: number): Date => new Date(now.getTime() - days * DAY)
+
+    it('labels today and yesterday', () => {
+      expect(formatRelativeTime(ago(0))).toBe('Today')
+      expect(formatRelativeTime(ago(1))).toBe('Yesterday')
+    })
+
+    it('uses singular units for a count of one', () => {
+      expect(formatRelativeTime(ago(7))).toBe('1 week ago')
+      expect(formatRelativeTime(ago(30))).toBe('1 month ago')
+      expect(formatRelativeTime(ago(365))).toBe('1 year ago')
+    })
+
+    it('uses plural units otherwise', () => {
+      expect(formatRelativeTime(ago(3))).toBe('3 days ago')
+      expect(formatRelativeTime(ago(14))).toBe('2 weeks ago')
+      expect(formatRelativeTime(ago(90))).toBe('3 months ago')
+      expect(formatRelativeTime(ago(800))).toBe('2 years ago')
+    })
+
+    it('describes future dates instead of negative "days ago"', () => {
+      expect(formatRelativeTime(ago(-0.5))).toBe('Today')
+      expect(formatRelativeTime(ago(-1))).toBe('Tomorrow')
+      expect(formatRelativeTime(ago(-3))).toBe('in 3 days')
+      expect(formatRelativeTime(ago(-7))).toBe('in 1 week')
+    })
+
+    it('accepts ISO strings', () => {
+      expect(formatRelativeTime(ago(2).toISOString())).toBe('2 days ago')
     })
   })
 
