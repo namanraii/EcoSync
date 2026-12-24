@@ -211,7 +211,10 @@ export function calculateDietEmissions(data: OnboardingData['diet']): CarbonResu
 /**
  * Calculate energy emissions from onboarding data
  */
-export function calculateEnergyEmissions(data: OnboardingData['energy']): CarbonResult {
+export function calculateEnergyEmissions(
+  data: OnboardingData['energy'],
+  region: string = 'global'
+): CarbonResult {
   // Estimate electricity usage based on home size and occupants
   const estimatedKwh =
     data.squareMeters *
@@ -219,7 +222,10 @@ export function calculateEnergyEmissions(data: OnboardingData['energy']): Carbon
     (1 + (data.occupants - 1) * ENERGY_OCCUPANT_INCREMENT_RATIO)
 
   // Get region-specific electricity factor (default to global)
-  const electricityFactor = getEmissionFactor('energy', 'electricity_global', 'global')
+  const normalizedRegion = region.trim().toLowerCase()
+  const electricityFactor =
+    getEmissionFactor('energy', `electricity_${normalizedRegion}`, normalizedRegion) ??
+    getEmissionFactor('energy', 'electricity_global', 'global')
   if (!electricityFactor) {
     throw new Error('Electricity emission factor not found')
   }
@@ -446,7 +452,8 @@ export function calculateConsumptionEmissions(data: OnboardingData['consumption'
 export function buildCarbonProfile(data: OnboardingData, region: string = 'global'): CarbonProfile {
   const transport = calculateTransportEmissions(data.transport)
   const diet = calculateDietEmissions(data.diet)
-  const energy = calculateEnergyEmissions(data.energy)
+  const normalizedRegion = region.trim().toLowerCase()
+  const energy = calculateEnergyEmissions(data.energy, normalizedRegion)
   const digital = calculateDigitalEmissions(data.digital)
   const consumption = calculateConsumptionEmissions(data.consumption)
 
@@ -461,7 +468,8 @@ export function buildCarbonProfile(data: OnboardingData, region: string = 'globa
   const score = calculateCarbonScore(totalAnnual)
 
   // Calculate percentile vs regional average
-  const regionalAverage = REGIONAL_AVERAGES[region] ?? REGIONAL_AVERAGES['global'] ?? 12000
+  const regionalAverage =
+    REGIONAL_AVERAGES[normalizedRegion] ?? REGIONAL_AVERAGES['global'] ?? 12000
   const percentile =
     regionalAverage > 0 ? Math.round((1 - totalAnnual / regionalAverage) * PERCENTAGE) : 0
 

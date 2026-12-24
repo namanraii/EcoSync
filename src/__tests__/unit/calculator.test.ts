@@ -145,6 +145,27 @@ describe('Carbon Calculator', () => {
       const lowResult = calculateEnergyEmissions(lowRenewable)
       expect(highResult.annualKgCO2).toBeLessThan(lowResult.annualKgCO2)
     })
+
+    it('should apply region-specific electricity grid factors', () => {
+      const indiaResult = calculateEnergyEmissions(mockEnergyData, 'india')
+      const globalResult = calculateEnergyEmissions(mockEnergyData, 'global')
+      const usResult = calculateEnergyEmissions(mockEnergyData, 'us')
+      const euResult = calculateEnergyEmissions(mockEnergyData, 'eu')
+
+      expect(indiaResult.annualKgCO2).toBeGreaterThan(globalResult.annualKgCO2)
+      expect(globalResult.annualKgCO2).toBeGreaterThan(usResult.annualKgCO2)
+      expect(usResult.annualKgCO2).toBeGreaterThan(euResult.annualKgCO2)
+    })
+
+    it('should normalize region case/whitespace and fall back to global for unknown regions', () => {
+      const euCanonical = calculateEnergyEmissions(mockEnergyData, 'eu')
+      const euSpaced = calculateEnergyEmissions(mockEnergyData, '  EU  ')
+      expect(euSpaced.annualKgCO2).toBeCloseTo(euCanonical.annualKgCO2, 5)
+
+      const globalResult = calculateEnergyEmissions(mockEnergyData, 'global')
+      const unknownResult = calculateEnergyEmissions(mockEnergyData, 'uk')
+      expect(unknownResult.annualKgCO2).toBeCloseTo(globalResult.annualKgCO2, 5)
+    })
   })
 
   describe('Digital Emissions', () => {
@@ -192,6 +213,15 @@ describe('Carbon Calculator', () => {
     it('should calculate daily from annual correctly', () => {
       const profile = buildCarbonProfile(mockOnboardingData, 'global')
       expect(profile.totalDailyKgCO2).toBeCloseTo(profile.totalAnnualKgCO2 / 365, 1)
+    })
+
+    it('should propagate region to energy emissions calculation', () => {
+      const indiaProfile = buildCarbonProfile(mockOnboardingData, 'india')
+      const euProfile = buildCarbonProfile(mockOnboardingData, 'eu')
+      expect(indiaProfile.categoryBreakdown.energy.annualKgCO2).toBeGreaterThan(
+        euProfile.categoryBreakdown.energy.annualKgCO2
+      )
+      expect(indiaProfile.totalAnnualKgCO2).toBeGreaterThan(euProfile.totalAnnualKgCO2)
     })
   })
 
